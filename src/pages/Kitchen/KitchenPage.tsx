@@ -7,34 +7,62 @@ import DashboardLayout
   from "../../components/layout/DashboardLayout";
 
 import {
-  getOrders
+  getOrders,
+  updateOrderStatus
 } from "../../services/orders.service";
+
+import {
+  useAuth
+} from "../../context/AuthContext";
 
 export default function KitchenPage() {
 
   const [orders, setOrders] =
     useState<any[]>([]);
 
+  const { user } =
+    useAuth();
+
+  async function loadOrders() {
+
+    try {
+
+      const data =
+        await getOrders();
+
+      setOrders(data);
+
+    } catch (error) {
+
+      console.error(error);
+    }
+  }
+
   useEffect(() => {
 
-    async function load() {
-
-      try {
-
-        const data =
-          await getOrders();
-
-        setOrders(data);
-
-      } catch (error) {
-
-        console.error(error);
-      }
-    }
-
-    load();
+    loadOrders();
 
   }, []);
+
+  async function handleStatusUpdate(
+    orderId: string,
+    status: string
+  ) {
+
+    try {
+
+      await updateOrderStatus(
+        orderId,
+        status
+      );
+
+      loadOrders();
+
+    } catch (error) {
+
+      console.error(error);
+    }
+  }
 
   return (
 
@@ -45,90 +73,112 @@ export default function KitchenPage() {
       </h1>
 
       <p>
-        Live kitchen tickets
+        Live order preparation workflow
       </p>
 
-      <div
+      <table
         style={{
-          display: "grid",
-          gridTemplateColumns:
-            "repeat(auto-fit,minmax(350px,1fr))",
-          gap: "20px",
+          width: "100%",
+          background: "white",
           marginTop: "20px"
         }}
       >
 
-        {orders.map((order, index) => (
+        <thead>
 
-          <div
-            key={order.id}
-            style={{
-              background: "white",
-              padding: "20px",
-              borderRadius: "12px",
-              border: "1px solid #ddd"
-            }}
-          >
+          <tr>
+            <th>Order</th>
+            <th>Branch</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
 
-            <h2>
-              ORD-{1001 + index}
-            </h2>
+        </thead>
 
-            <p>
-              Table {order.table?.tableNumber}
-            </p>
+        <tbody>
 
-            <p>
-              Branch:
-              {" "}
-              {order.branch?.name}
-            </p>
+        {orders
+          .filter(
+            (order) =>
+              order.status === "NEW" ||
+              order.status === "PREPARING" ||
+              order.status === "READY"
+          ).
+          map((order, index) => (
 
-            <p>
-              Status:
-              {" "}
-              {order.status}
-            </p>
+            <tr key={order.id}>
 
-            <hr />
+              <td>
+                ORD-{1001 + index}
+              </td>
 
-            <h4>
-              Meal Items
-            </h4>
+              <td>
+                {order.branch?.name}
+              </td>
 
-            {order.meals?.map(
-              (
-                meal: any,
-                mealIndex: number
-              ) => (
+              <td>
+                {order.status}
+              </td>
 
-                <div
-                  key={mealIndex}
-                  style={{
-                    marginBottom: "10px"
-                  }}
-                >
+              <td>
 
-                  <strong>
-                    {meal.steak?.name}
-                  </strong>
+                {user?.role === "COOK" &&
+                  order.status === "NEW" && (
 
-                  <br />
+                  <button
+                    onClick={() =>
+                      handleStatusUpdate(
+                        order.id,
+                        "PREPARING"
+                      )
+                    }
+                  >
+                    Start Preparing
+                  </button>
 
-                  Side:
-                  {" "}
-                  {meal.side1?.name}
+                )}
 
-                </div>
+                {user?.role === "COOK" &&
+                  order.status === "PREPARING" && (
 
-              )
-            )}
+                  <button
+                    onClick={() =>
+                      handleStatusUpdate(
+                        order.id,
+                        "READY"
+                      )
+                    }
+                  >
+                    Mark Ready
+                  </button>
 
-          </div>
+                )}
 
-        ))}
+                {user?.role === "SERVER" &&
+                  order.status === "READY" && (
 
-      </div>
+                  <button
+                    onClick={() =>
+                      handleStatusUpdate(
+                        order.id,
+                        "COMPLETED"
+                      )
+                    }
+                  >
+                    Complete Order
+                  </button>
+
+                )}
+
+              </td>
+
+            </tr>
+
+          ))}
+
+        </tbody>
+
+      </table>
 
     </DashboardLayout>
   );

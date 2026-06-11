@@ -7,36 +7,106 @@ import DashboardLayout
   from "../../components/layout/DashboardLayout";
 
 import {
-  getInventoryItems
+  getInventoryItems,
+  stockInInventory,
+  adjustInventory
 } from "../../services/inventory.service";
+
+import {
+  useAuth
+} from "../../context/AuthContext";
 
 export default function InventoryPage() {
 
   const [items, setItems] =
     useState<any[]>([]);
 
+  const { user } =
+    useAuth();
+
+  async function loadInventory() {
+
+    try {
+
+      const data =
+        await getInventoryItems();
+
+      setItems(data);
+
+    } catch (error) {
+
+      console.error(error);
+    }
+  }
+
   useEffect(() => {
 
-    async function load() {
-
-      try {
-
-        const data =
-          await getInventoryItems();
-
-        setItems(
-          data.inventoryItems || data
-        );
-
-      } catch (error) {
-
-        console.error(error);
-      }
-    }
-
-    load();
+    loadInventory();
 
   }, []);
+
+  async function handleStockIn(
+    id: string
+  ) {
+
+    const amount =
+      Number(
+        prompt(
+          "Quantity Received"
+        )
+      );
+
+    if (!amount) {
+      return;
+    }
+
+    try {
+
+      await stockInInventory(
+        id,
+        amount
+      );
+
+      loadInventory();
+
+    } catch (error) {
+
+      console.error(error);
+    }
+  }
+
+  async function handleAdjust(
+    id: string
+  ) {
+
+    const amount =
+      Number(
+        prompt(
+          "Adjustment (+/-)"
+        )
+      );
+
+    if (
+      amount === undefined ||
+      Number.isNaN(amount)
+    ) {
+      return;
+    }
+
+    try {
+
+      await adjustInventory(
+        id,
+        amount
+      );
+
+      loadInventory();
+
+    } catch (error) {
+
+      console.error(error);
+    }
+  }
 
   return (
 
@@ -47,32 +117,25 @@ export default function InventoryPage() {
       </h1>
 
       <p>
-        Live inventory catalogue
+        Inventory Records
       </p>
 
       <table
         style={{
           width: "100%",
           marginTop: "20px",
-          background: "white",
-          borderCollapse: "collapse",
-          borderRadius: "10px",
-          overflow: "hidden"
+          background: "white"
         }}
       >
 
         <thead>
 
-          <tr
-            style={{
-              background: "#F3F4F6"
-            }}
-          >
-
-            <th>Inventory Item</th>
-            <th>Unit</th>
-            <th>Status</th>
-
+          <tr>
+            <th>Item</th>
+            <th>Branch</th>
+            <th>Quantity</th>
+            <th>Low Stock</th>
+            <th>Actions</th>
           </tr>
 
         </thead>
@@ -84,17 +147,54 @@ export default function InventoryPage() {
             <tr key={item.id}>
 
               <td>
-                {item.name}
+                {item.inventoryItem?.name}
               </td>
 
               <td>
-                {item.unitOfMeasure}
+                {item.branch?.name}
               </td>
 
               <td>
-                {item.isActive
-                  ? "Active"
-                  : "Inactive"}
+                {item.quantityOnHand}
+              </td>
+
+              <td>
+                {item.lowStockThreshold}
+              </td>
+
+              <td>
+
+                {(user?.role ===
+                  "BRANCH_MANAGER" ||
+                  user?.role ===
+                  "ADMIN") && (
+
+                  <>
+                    <button
+                      onClick={() =>
+                        handleStockIn(
+                          item.id
+                        )
+                      }
+                    >
+                      Stock In
+                    </button>
+
+                    {" "}
+
+                    <button
+                      onClick={() =>
+                        handleAdjust(
+                          item.id
+                        )
+                      }
+                    >
+                      Adjust
+                    </button>
+                  </>
+
+                )}
+
               </td>
 
             </tr>
@@ -105,28 +205,6 @@ export default function InventoryPage() {
 
       </table>
 
-      <div
-        style={{
-          marginTop: "20px",
-          background: "white",
-          padding: "20px",
-          borderRadius: "10px"
-        }}
-      >
-
-        <h3>
-          Inventory Summary
-        </h3>
-
-        <p>
-          Total Inventory Items:
-          {" "}
-          {items.length}
-        </p>
-
-      </div>
-
     </DashboardLayout>
-
   );
 }

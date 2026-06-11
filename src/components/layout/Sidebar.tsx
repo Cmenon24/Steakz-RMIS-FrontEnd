@@ -1,7 +1,17 @@
 import { Link }
   from "react-router-dom";
 
+import {
+  useAuth
+} from "../../context/AuthContext";
+
 export default function Sidebar() {
+
+  const { user } =
+    useAuth();
+
+  const role =
+    user?.role;
 
   return (
     <aside
@@ -37,6 +47,23 @@ export default function Sidebar() {
           >
             Enterprise Management
           </p>
+
+          {user && (
+            <p
+              style={{
+                color: "#D1D5DB",
+                fontSize: "12px",
+                marginTop: "10px"
+              }}
+            >
+              {user.firstName}
+              {" "}
+              {user.lastName}
+              <br />
+              {user.role}
+            </p>
+          )}
+
         </div>
 
         <nav
@@ -55,59 +82,91 @@ export default function Sidebar() {
             label="Orders"
           />
 
-          <MenuLink
-            to="/kitchen"
-            label="Kitchen"
-          />
+          {(role === "ADMIN" ||
+            role === "BRANCH_MANAGER" ||
+            role === "COOK" ||
+            role === "SERVER") && (
 
-          <MenuLink
-            to="/inventory"
-            label="Inventory"
-          />
+            <MenuLink
+              to="/kitchen"
+              label="Kitchen"
+            />
 
-          <MenuLink
-            to="/reports"
-            label="Reports"
-          />
+          )}
 
-          <MenuLink
-            to="/users"
-            label="Users"
-          />
+          {(role === "ADMIN" ||
+            role === "HEADQUARTERS_MANAGER" ||
+            role === "BRANCH_MANAGER" ||
+            role === "COOK") && (
 
-          <MenuLink
-            to="/branches"
-            label="Branches"
-          />
+            <MenuLink
+              to="/inventory"
+              label="Inventory"
+            />
 
-          <MenuLink
-            to="/menu"
-            label="Menu"
-          />
+          )}
+
+          {(role === "ADMIN" ||
+            role === "HEADQUARTERS_MANAGER" ||
+            role === "BRANCH_MANAGER") && (
+
+            <>
+              <MenuLink
+                to="/reports"
+                label="Reports"
+              />
+
+              <MenuLink
+                to="/menu"
+                label="Menu"
+              />
+
+              <MenuLink
+                to="/branches"
+                label="Branches"
+              />
+
+              <MenuLink
+                to="/users"
+                label="Users"
+              />
+            </>
+
+          )}
 
         </nav>
 
       </div>
 
-      <div
-        style={{
-          padding: "20px"
-        }}
-      >
-        <button
+      {(role === "ADMIN" ||
+        role === "BRANCH_MANAGER" ||
+        role === "SERVER") && (
+
+        <div
           style={{
-            width: "100%",
-            padding: "14px",
-            background: "#B91C1C",
-            color: "white",
-            border: "none",
-            borderRadius: "8px",
-            cursor: "pointer"
+            padding: "20px"
           }}
         >
-          + New Order
-        </button>
-      </div>
+
+          <Link
+            to="/orders"
+            style={{
+              display: "block",
+              width: "100%",
+              padding: "14px",
+              background: "#B91C1C",
+              color: "white",
+              borderRadius: "8px",
+              textDecoration: "none",
+              textAlign: "center"
+            }}
+          >
+            + New Order
+          </Link>
+
+        </div>
+
+      )}
 
     </aside>
   );

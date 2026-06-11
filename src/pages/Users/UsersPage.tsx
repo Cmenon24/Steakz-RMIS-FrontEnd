@@ -7,34 +7,116 @@ import DashboardLayout
   from "../../components/layout/DashboardLayout";
 
 import {
-  getUsers
+  getUsers,
+  createUser,
+  updateUserStatus
 } from "../../services/users.service";
+
+import {
+  useAuth
+} from "../../context/AuthContext";
 
 export default function UsersPage() {
 
   const [users, setUsers] =
     useState<any[]>([]);
 
-  useEffect(() => {
+  const { user } =
+    useAuth();
 
-    async function loadUsers() {
+  async function loadUsers() {
 
-      try {
+    try {
 
-        const data =
-          await getUsers();
+      const data =
+        await getUsers();
 
-        setUsers(data);
+      setUsers(data);
 
-      } catch (error) {
+    } catch (error) {
 
-        console.error(error);
-      }
+      console.error(error);
     }
+  }
+
+  useEffect(() => {
 
     loadUsers();
 
   }, []);
+
+  async function handleCreateUser() {
+
+    try {
+
+      const firstName =
+        prompt("First Name");
+
+      if (!firstName) return;
+
+      const lastName =
+        prompt("Last Name");
+
+      if (!lastName) return;
+
+      const email =
+        prompt("Email");
+
+      if (!email) return;
+
+      const password =
+        prompt("Password");
+
+      if (!password) return;
+
+      const role =
+        prompt(
+          "Role (SERVER, COOK, BRANCH_MANAGER)"
+        );
+
+      if (!role) return;
+
+      await createUser({
+        firstName,
+        lastName,
+        email,
+        password,
+        role,
+        branchId:
+          user?.branchId
+      });
+
+      await loadUsers();
+
+      alert("User created");
+
+    } catch (error) {
+
+      console.error(error);
+
+      alert("Failed to create user");
+    }
+  }
+
+  async function handleToggleStatus(
+    userId: string,
+    currentStatus: boolean
+  ) {
+
+    try {
+
+      await updateUserStatus(
+        userId,
+        !currentStatus
+      );
+
+      await loadUsers();
+
+    } catch (error) {
+
+      console.error(error);
+    }
+  }
 
   return (
 
@@ -48,12 +130,25 @@ export default function UsersPage() {
         Staff accounts and access roles
       </p>
 
+      {user?.role === "ADMIN" && (
+
+        <button
+          onClick={handleCreateUser}
+          style={{
+            marginBottom: "20px",
+            padding: "12px 20px"
+          }}
+        >
+          + Create User
+        </button>
+
+      )}
+
       <table
         style={{
           width: "100%",
           background: "white",
-          marginTop: "20px",
-          borderRadius: "10px"
+          marginTop: "20px"
         }}
       >
 
@@ -65,38 +160,60 @@ export default function UsersPage() {
             <th>Role</th>
             <th>Branch</th>
             <th>Status</th>
+            <th>Actions</th>
           </tr>
 
         </thead>
 
         <tbody>
 
-          {users.map((user) => (
+          {users.map((userItem) => (
 
-            <tr key={user.id}>
+            <tr key={userItem.id}>
 
               <td>
-                {user.firstName}
+                {userItem.firstName}
                 {" "}
-                {user.lastName}
+                {userItem.lastName}
               </td>
 
               <td>
-                {user.email}
+                {userItem.email}
               </td>
 
               <td>
-                {user.role}
+                {userItem.role}
               </td>
 
               <td>
-                {user.branch?.name}
+                {userItem.branch?.name}
               </td>
 
               <td>
-                {user.isActive
+                {userItem.isActive
                   ? "Active"
                   : "Inactive"}
+              </td>
+
+              <td>
+
+                {user?.role === "ADMIN" && (
+
+                  <button
+                    onClick={() =>
+                      handleToggleStatus(
+                        userItem.id,
+                        userItem.isActive
+                      )
+                    }
+                  >
+                    {userItem.isActive
+                      ? "Deactivate"
+                      : "Activate"}
+                  </button>
+
+                )}
+
               </td>
 
             </tr>
